@@ -15,6 +15,13 @@ import {
 import opId from '../../../helpers/op-id.js';
 import resolveOpenAPI31Strategy from './resolve.js';
 
+/**
+ * None of the normalization plugins below handles element types that can occur
+ * inside a Schema Object (Operation, Parameter, Header, Security Requirement...),
+ * so the traversal doesn't need to descend into schemas.
+ */
+const normalizeKeyMap = { ...keyMap, SchemaElement: [] };
+
 const normalize = (element) => {
   if (!isObjectElement(element)) return element;
 
@@ -31,7 +38,7 @@ const normalize = (element) => {
 
   const normalized = dispatchRefractorPlugins(element, plugins, {
     toolboxCreator: createToolbox,
-    visitorOptions: { keyMap, nodeTypeGetter: getNodeType },
+    visitorOptions: { keyMap: normalizeKeyMap, nodeTypeGetter: getNodeType },
   });
 
   return normalized;
