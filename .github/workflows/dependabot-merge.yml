@@ -13,7 +13,7 @@ jobs:
       # will not occur.
       - name: Dependabot metadata
         id: dependabot-metadata
-        uses: dependabot/fetch-metadata@57721ba1e64f4a53fe9300b820eeee8398b772fb
+        uses: dependabot/fetch-metadata@54ed09514d78d7356b566b75dfc611c8d39af46f
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
       # Here the PR gets approved.
