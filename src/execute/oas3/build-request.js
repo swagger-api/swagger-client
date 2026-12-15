@@ -3,6 +3,31 @@
 import { isPlainObject } from 'ramda-adjunct';
 
 import btoa from '../../helpers/btoa.node.js';
+import { isOpenAPI30 } from '../../helpers/openapi-predicates.js';
+
+function normalizePropertyEncoding(propertyEncoding, { spec, requestContentType }) {
+  if (!propertyEncoding || typeof propertyEncoding !== 'object') {
+    return {};
+  }
+
+  if (
+    requestContentType === 'multipart/form-data' &&
+    isOpenAPI30(spec) &&
+    typeof propertyEncoding.contentType === 'string' &&
+    propertyEncoding.contentType.trim().length > 0
+  ) {
+    // In OpenAPI 3.0.x, style, explode, and allowReserved apply only to
+    // application/x-www-form-urlencoded and must not override an explicit
+    // multipart contentType.
+    const normalizedEncoding = { ...propertyEncoding };
+    delete normalizedEncoding.style;
+    delete normalizedEncoding.explode;
+    delete normalizedEncoding.allowReserved;
+    return normalizedEncoding;
+  }
+
+  return propertyEncoding;
+}
 
 export default function buildRequest(options, req) {
   const { operation, requestBody, securities, spec, attachContentTypeForEmptyPayload } = options;
@@ -72,7 +97,7 @@ export default function buildRequest(options, req) {
               }
               req.form[k] = {
                 value,
-                encoding: encoding[k] || {},
+                encoding: normalizePropertyEncoding(encoding[k], { spec, requestContentType }),
               };
             });
           } else if (typeof requestBody === 'string') {
@@ -84,7 +109,7 @@ export default function buildRequest(options, req) {
               Object.entries(form).forEach(([key, value]) => {
                 req.form[key] = {
                   value,
-                  encoding: encoding[key] || {},
+                  encoding: normalizePropertyEncoding(encoding[key], { spec, requestContentType }),
                 };
               });
             } catch {
