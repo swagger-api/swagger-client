@@ -61,6 +61,7 @@ const resolveOpenAPI32Strategy = async (options) => {
     modelPropertyMacro = null,
     mode = 'non-strict',
     strategies,
+    numberReviver,
   } = options;
   try {
     const { cache } = resolveOpenAPI32Strategy;
@@ -126,10 +127,10 @@ const resolveOpenAPI32Strategy = async (options) => {
       parse: {
         mediaType: mediaTypes.latest(),
         parsers: [
-          new OpenAPIJSON3_2Parser({ allowEmpty: false, sourceMap: false }),
-          new OpenAPIYAML3_2Parser({ allowEmpty: false, sourceMap: false }),
-          new JSONParser({ allowEmpty: false, sourceMap: false }),
-          new YAMLParser({ allowEmpty: false, sourceMap: false }),
+          new OpenAPIJSON3_2Parser({ allowEmpty: false, sourceMap: false, numberReviver }),
+          new OpenAPIYAML3_2Parser({ allowEmpty: false, sourceMap: false, numberReviver }),
+          new JSONParser({ allowEmpty: false, sourceMap: false, numberReviver }),
+          new YAMLParser({ allowEmpty: false, sourceMap: false, numberReviver }),
           new BinaryParser({ allowEmpty: false, sourceMap: false }),
         ],
       },

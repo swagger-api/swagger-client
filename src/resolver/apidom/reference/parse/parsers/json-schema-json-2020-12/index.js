@@ -7,10 +7,11 @@ import {
   JSONSchema202012MediaTypes,
 } from '@swagger-api/apidom-ns-json-schema-2020-12';
 
+import { parseJSON } from '../../../../../../helpers/number-text.js';
 import { isJSONSchema202012 } from '../../../../../../helpers/json-schema-predicates.js';
 
 class JSONSchemaJSON2020_12Parser extends Parser {
-  constructor(options = {}) {
+  constructor({ numberReviver, ...options } = {}) {
     super({
       name: 'json-schema-json-2020-12-swagger-client',
       mediaTypes: new JSONSchema202012MediaTypes(
@@ -19,6 +20,7 @@ class JSONSchemaJSON2020_12Parser extends Parser {
       ),
       ...options,
     });
+    this.numberReviver = numberReviver;
   }
 
   async canParse(file) {
@@ -58,7 +60,7 @@ class JSONSchemaJSON2020_12Parser extends Parser {
     }
 
     try {
-      const pojo = JSON.parse(source);
+      const pojo = parseJSON(source, { numberReviver: this.numberReviver });
       const element = refract(pojo, this.refractorOpts);
       element.classes.push('result');
       parseResultElement.push(element);
