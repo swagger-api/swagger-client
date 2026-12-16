@@ -5,13 +5,17 @@ import openApi2Strategy from './strategies/openapi-2/index.js';
 import openApi30Strategy from './strategies/openapi-3-0/index.js';
 
 const resolve = async (options) => {
-  const { spec, requestInterceptor, responseInterceptor } = options;
+  const { spec, requestInterceptor, responseInterceptor, numberReviver } = options;
 
   const retrievalURI = optionsUtil.retrievalURI(options);
   const httpClient = optionsUtil.httpClient(options);
   const retrievedSpec =
     spec ||
-    (await makeFetchJSON(httpClient, { requestInterceptor, responseInterceptor })(retrievalURI));
+    (await makeFetchJSON(httpClient, {
+      requestInterceptor,
+      responseInterceptor,
+      numberReviver,
+    })(retrievalURI));
   const strategyOptions = { ...options, spec: retrievedSpec };
   const strategy = options.strategies.find((strg) => strg.match(retrievedSpec));
 

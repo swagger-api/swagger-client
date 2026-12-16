@@ -1,5 +1,5 @@
 /* eslint-disable camelcase */
-import YAML, { JSON_SCHEMA } from 'js-yaml';
+import YAML from 'js-yaml';
 import { ParseResultElement } from '@swagger-api/apidom-core';
 import { ParserError, Parser } from '@swagger-api/apidom-reference/configuration/empty';
 import {
@@ -8,11 +8,13 @@ import {
   OpenAPIMediaTypes,
 } from '@swagger-api/apidom-ns-openapi-3-2';
 
+import { loadYAML } from '../../../../../../helpers/number-text.js';
+
 class OpenAPIYAML32Parser extends Parser {
   detectionRegExp =
     /(?<YAML>^(["']?)openapi\2\s*:\s*(["']?)(?<version_yaml>3\.2\.(?:[1-9]\d*|0))\3(?:\s+|$))|(?<JSON>"openapi"\s*:\s*"(?<version_json>3\.2\.(?:[1-9]\d*|0))")/m;
 
-  constructor(options = {}) {
+  constructor({ numberReviver, ...options } = {}) {
     super({
       name: 'openapi-yaml-3-2-swagger-client',
       mediaTypes: new OpenAPIMediaTypes(
@@ -21,6 +23,7 @@ class OpenAPIYAML32Parser extends Parser {
       ),
       ...options,
     });
+    this.numberReviver = numberReviver;
   }
 
   async canParse(file) {
@@ -53,7 +56,7 @@ class OpenAPIYAML32Parser extends Parser {
     const source = file.toString();
 
     try {
-      const pojo = YAML.load(source, { schema: JSON_SCHEMA });
+      const pojo = loadYAML(source, { numberReviver: this.numberReviver });
 
       if (this.allowEmpty && typeof pojo === 'undefined') {
         return parseResultElement;

@@ -7,10 +7,12 @@ import {
   OpenAPIMediaTypes,
 } from '@swagger-api/apidom-ns-openapi-3-1';
 
+import { parseJSON } from '../../../../../../helpers/number-text.js';
+
 class OpenAPIJSON3_1Parser extends Parser {
   detectionRegExp = /"openapi"\s*:\s*"(?<version_json>3\.1\.(?:[1-9]\d*|0))"/;
 
-  constructor(options = {}) {
+  constructor({ numberReviver, ...options } = {}) {
     super({
       name: 'openapi-json-3-1-swagger-client',
       mediaTypes: new OpenAPIMediaTypes(
@@ -19,6 +21,7 @@ class OpenAPIJSON3_1Parser extends Parser {
       ),
       ...options,
     });
+    this.numberReviver = numberReviver;
   }
 
   async canParse(file) {
@@ -56,7 +59,7 @@ class OpenAPIJSON3_1Parser extends Parser {
     }
 
     try {
-      const pojo = JSON.parse(source);
+      const pojo = parseJSON(source, { numberReviver: this.numberReviver });
       const element = OpenApi3_1Element.refract(pojo, this.refractorOpts);
       element.classes.push('result');
       parseResultElement.push(element);

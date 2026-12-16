@@ -58,6 +58,7 @@ const resolveJSONSchema202012Strategy = async (options) => {
     useCircularStructures = false,
     modelPropertyMacro = null,
     mode = 'non-strict',
+    numberReviver,
   } = options;
   try {
     const { cache } = resolveJSONSchema202012Strategy;
@@ -143,10 +144,10 @@ const resolveJSONSchema202012Strategy = async (options) => {
          * refracted as JSON Schema documents.
          */
         parsers: [
-          new JSONSchemaJSON2020_12Parser({ allowEmpty: false, sourceMap: false }),
-          new JSONSchemaYAML2020_12Parser({ allowEmpty: false, sourceMap: false }),
-          new JSONParser({ allowEmpty: false, sourceMap: false }),
-          new YAMLParser({ allowEmpty: false, sourceMap: false }),
+          new JSONSchemaJSON2020_12Parser({ allowEmpty: false, sourceMap: false, numberReviver }),
+          new JSONSchemaYAML2020_12Parser({ allowEmpty: false, sourceMap: false, numberReviver }),
+          new JSONParser({ allowEmpty: false, sourceMap: false, numberReviver }),
+          new YAMLParser({ allowEmpty: false, sourceMap: false, numberReviver }),
           new BinaryParser({ allowEmpty: false, sourceMap: false }),
         ],
       },

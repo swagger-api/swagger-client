@@ -1,13 +1,16 @@
 import { from, ParseResultElement } from '@swagger-api/apidom-core';
 import { ParserError, Parser } from '@swagger-api/apidom-reference/configuration/empty';
 
+import { parseJSON } from '../../../../../../helpers/number-text.js';
+
 class JSONParser extends Parser {
-  constructor(options = {}) {
+  constructor({ numberReviver, ...options } = {}) {
     super({
       name: 'json-swagger-client',
       mediaTypes: ['application/json'],
       ...options,
     });
+    this.numberReviver = numberReviver;
   }
 
   async canParse(file) {
@@ -42,7 +45,7 @@ class JSONParser extends Parser {
     }
 
     try {
-      const element = from(JSON.parse(source));
+      const element = from(parseJSON(source, { numberReviver: this.numberReviver }));
       element.classes.push('result');
       parseResultElement.push(element);
       return parseResultElement;

@@ -36,6 +36,7 @@ const resolveSubtree = async (obj, path, options = {}) => {
     modelPropertyMacro,
     useCircularStructures,
     strategies,
+    numberReviver,
   } = options;
   const resolveOptions = {
     spec: obj,
@@ -47,6 +48,7 @@ const resolveSubtree = async (obj, path, options = {}) => {
     modelPropertyMacro,
     useCircularStructures,
     strategies,
+    numberReviver,
   };
   const strategy = strategies.find((strg) => strg.match(obj));
   const normalized = strategy.normalize(obj);

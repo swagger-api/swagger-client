@@ -8,10 +8,11 @@ import {
   JSONSchema202012MediaTypes,
 } from '@swagger-api/apidom-ns-json-schema-2020-12';
 
+import { loadYAML } from '../../../../../../helpers/number-text.js';
 import { isJSONSchema202012 } from '../../../../../../helpers/json-schema-predicates.js';
 
 class JSONSchemaYAML2020_12Parser extends Parser {
-  constructor(options = {}) {
+  constructor({ numberReviver, ...options } = {}) {
     super({
       name: 'json-schema-yaml-2020-12-swagger-client',
       mediaTypes: new JSONSchema202012MediaTypes(
@@ -20,6 +21,7 @@ class JSONSchemaYAML2020_12Parser extends Parser {
       ),
       ...options,
     });
+    this.numberReviver = numberReviver;
   }
 
   async canParse(file) {
@@ -54,7 +56,7 @@ class JSONSchemaYAML2020_12Parser extends Parser {
     const source = file.toString();
 
     try {
-      const pojo = YAML.load(source, { schema: JSON_SCHEMA });
+      const pojo = loadYAML(source, { numberReviver: this.numberReviver });
 
       if (this.allowEmpty && typeof pojo === 'undefined') {
         return parseResultElement;
