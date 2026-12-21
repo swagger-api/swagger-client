@@ -3,8 +3,8 @@
 ### Prerequisites
 
 - git, any version
-- Node.js >=26.13.0
-- NPM >=11.20.0
+- Node.js >=26.15.0
+- NPM >=11.21.3
 
 ### Setting up
 
