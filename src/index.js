@@ -126,6 +126,7 @@ Swagger.prototype = {
       spec: this.spec,
       http: this.http,
       securities: { authorized: this.authorizations },
+      v2OperationIdCompatibilityMode: this.v2OperationIdCompatibilityMode,
       contextUrl: typeof this.url === 'string' ? this.url : undefined,
       requestInterceptor: this.requestInterceptor || null,
       responseInterceptor: this.responseInterceptor || null,
