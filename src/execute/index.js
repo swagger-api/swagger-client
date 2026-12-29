@@ -228,7 +228,7 @@ export function buildRequest(options) {
     req.userFetch = userFetch;
   }
 
-  const operationRaw = getOperationRaw(spec, operationId);
+  const operationRaw = getOperationRaw(spec, operationId, options);
   if (!operationRaw) {
     throw new OperationNotFoundError(`Operation ${operationId} not found`);
   }

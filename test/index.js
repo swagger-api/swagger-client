@@ -140,7 +140,7 @@ describe('constructor', () => {
       expect(apis.me.getMe).toBeInstanceOf(Function);
     });
 
-    test('should honor `v2OperationIdCompatibilityMode` when building `apis`', () => {
+    test('should honor `v2OperationIdCompatibilityMode` when calling `apis`', () => {
       // Given
       const spec = {
         swagger: '2.0',
@@ -149,6 +149,7 @@ describe('constructor', () => {
             get: {
               description: '',
               tags: ['myTag'],
+              parameters: [{ name: 'bar', in: 'path', required: true, type: 'string' }],
             },
           },
         },
@@ -164,7 +165,8 @@ describe('constructor', () => {
         // Then
         expect(typeof apis).toBe('object');
         expect(typeof apis.myTag).toBe('object');
-        expect(apis.myTag.get_foo_bar_baz).toBeInstanceOf(Function);
+        const request = apis.myTag.get_foo_bar_baz({ bar: '42' }, { http: (req) => req });
+        expect(request).toMatchObject({ method: 'GET', url: '/foo/42/baz' });
       });
     });
 
