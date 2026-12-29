@@ -453,6 +453,18 @@ describe('http', () => {
         });
     });
 
+    test('should not alter bytes of ZIP response with json in its media type', async () => {
+      const headers = { 'Content-Type': 'application/vnd.sdmx.data+json-zip;version=1.0.0' };
+      const body = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x80, 0xff, 0xfe]);
+      const mockPool = mockAgent.get('http://swagger.io');
+      mockPool.intercept({ path: '/' }).reply(200, body, { headers });
+
+      const response = await fetch('http://swagger.io');
+      const { data } = await serializeResponse(response, 'https://swagger.io');
+
+      expect(Buffer.from(await new Response(data).arrayBuffer())).toEqual(body);
+    });
+
     test('should set .text and .data to body string for text response', () => {
       const headers = { 'Content-Type': 'application/json' };
       const body = '{}';
@@ -496,6 +508,12 @@ describe('http', () => {
         'text/xml',
         'application/json',
         'text/plain',
+        'application/json; charset=utf-8',
+        'application/problem+json',
+        'application/atom+xml',
+        'application/vnd.oai.openapi+yaml',
+        'application/geo+json-seq',
+        'application/xml-dtd',
       ];
 
       types.forEach((v) => {
@@ -505,6 +523,20 @@ describe('http', () => {
 
     test('should return false for other common types', () => {
       const types = ['application/octet-stream', 'application/x-binary'];
+
+      types.forEach((v) => {
+        expect(`${v} ${shouldDownloadAsText(v)}`).toEqual(`${v} false`);
+      });
+    });
+
+    test('should return false for ZIP archives of json or xml files', () => {
+      const types = [
+        'application/zip',
+        'application/vnd.sdmx.data+json-zip;version=1.0.0',
+        'application/vnd.sdmx.genericdata+xml-zip;version=2.1',
+        'application/vnd.software602.filler.form-xml-zip',
+        'model/step-xml+zip',
+      ];
 
       types.forEach((v) => {
         expect(`${v} ${shouldDownloadAsText(v)}`).toEqual(`${v} false`);
