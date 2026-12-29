@@ -15,6 +15,7 @@ import * as OAS3_PARAMETER_BUILDERS from './oas3/parameter-builders.js';
 import oas3BuildRequest from './oas3/build-request.js';
 import swagger2BuildRequest from './swagger2/build-request.js';
 import { getOperationRaw, idFromPathMethodLegacy } from '../helpers/index.js';
+import { parseJSONWithNumberText } from '../helpers/number-text.js';
 import { isOpenAPI3 } from '../helpers/openapi-predicates.js';
 import { serialize as serializeCookie } from '../helpers/cookie.js';
 
@@ -63,7 +64,7 @@ const findObjectOrArraySchema = (schema, { recurse = true, depth = 1 } = {}) => 
 
 const parseJsonObjectOrArray = ({ value, silentFail = false }) => {
   try {
-    const parsedValue = JSON.parse(value);
+    const parsedValue = parseJSONWithNumberText(value);
     if (isPlainObject(parsedValue) || Array.isArray(parsedValue)) {
       return parsedValue;
     }

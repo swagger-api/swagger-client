@@ -3,6 +3,10 @@
 import { isPlainObject } from 'ramda-adjunct';
 
 import btoa from '../../helpers/btoa.node.js';
+import { NumberText, parseJSONWithNumberText } from '../../helpers/number-text.js';
+
+// a form field that is itself a number is sent as its source text
+const toFieldValue = (value) => (value instanceof NumberText ? value.source : value);
 
 export default function buildRequest(options, req) {
   const { operation, requestBody, securities, spec, attachContentTypeForEmptyPayload } = options;
@@ -66,7 +70,7 @@ export default function buildRequest(options, req) {
             Object.keys(requestBody).forEach((k) => {
               let value;
               try {
-                value = JSON.parse(requestBody[k]);
+                value = toFieldValue(parseJSONWithNumberText(requestBody[k]));
               } catch {
                 value = requestBody[k];
               }
@@ -80,10 +84,10 @@ export default function buildRequest(options, req) {
 
             try {
               req.form = {};
-              const form = JSON.parse(requestBody);
+              const form = parseJSONWithNumberText(requestBody);
               Object.entries(form).forEach(([key, value]) => {
                 req.form[key] = {
-                  value,
+                  value: toFieldValue(value),
                   encoding: encoding[key] || {},
                 };
               });

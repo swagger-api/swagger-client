@@ -1,7 +1,13 @@
 import * as undici from 'undici';
 
 import SwaggerClient from '../../src/index.js';
-import { loadYAML, parseJSON } from '../../src/helpers/number-text.js';
+import {
+  isNumberText,
+  loadYAML,
+  NumberText,
+  parseJSON,
+  parseJSONWithNumberText,
+} from '../../src/helpers/number-text.js';
 import { plugins } from '../../src/resolver/specmap/index.js';
 
 // marks the literals a double cannot hold, like swagger-ui's reviver
@@ -30,6 +36,44 @@ describe('helpers/number-text', () => {
     expect(fromJSON).toEqual(expected);
     expect(fromYAML).toEqual(expected);
     expect(fromYAMLDefaultSchema).toEqual(expected);
+  });
+
+  describe('parseJSONWithNumberText', () => {
+    test.each([
+      '9999999999999.999999',
+      '9223372036854775807',
+      '-9223372036854775808',
+      '0.0000001',
+      '1.00000000000000000001e5',
+    ])('should keep the source text of %s', (source) => {
+      const value = parseJSONWithNumberText(source);
+
+      expect(value).toBeInstanceOf(NumberText);
+      expect(String(value)).toBe(source);
+      expect(JSON.stringify({ a: [value] })).toBe(`{"a":[${source}]}`);
+    });
+
+    test.each(['0', '-0', '5', '1.5', '1.50', '100', '1e3', '1E21', '1.5e300', '0.001', '1e400'])(
+      'should parse %s like JSON.parse',
+      (source) => {
+        expect(parseJSONWithNumberText(source)).toBe(JSON.parse(source));
+      }
+    );
+
+    test('should leave other values alone', () => {
+      const json = '{"a":"9223372036854775807","b":[true,null],"c":{"d":1}}';
+
+      expect(parseJSONWithNumberText(json)).toEqual(JSON.parse(json));
+      expect(() => parseJSONWithNumberText('abc')).toThrow(SyntaxError);
+    });
+  });
+
+  test('isNumberText recognizes number objects of callers', () => {
+    const callerNumber = { toJSON: () => JSON.rawJSON('9223372036854775807') };
+
+    expect(isNumberText(new NumberText('1'))).toBe(true);
+    expect(isNumberText(callerNumber)).toBe(true);
+    expect([1, '1', null, undefined, {}, [], new Date()].some(isNumberText)).toBe(false);
   });
 
   describe('resolve option, external documents', () => {

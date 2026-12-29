@@ -1,3 +1,5 @@
+import { isNumberText } from '../../helpers/number-text.js';
+
 const isRfc3986Reserved = (char) => ":/?#[]@!$&'()*+,;=".indexOf(char) > -1;
 const isRfc3986Unreserved = (char) => /^[a-z0-9\-._~]+$/i.test(char);
 
@@ -41,7 +43,9 @@ export default function stylize(config) {
 }
 
 export function valueEncoder(value, escape = false) {
-  if (Array.isArray(value) || (value !== null && typeof value === 'object')) {
+  if (isNumberText(value)) {
+    value = String(value);
+  } else if (Array.isArray(value) || (value !== null && typeof value === 'object')) {
     value = JSON.stringify(value);
   } else if (typeof value === 'number' || typeof value === 'boolean') {
     value = String(value);

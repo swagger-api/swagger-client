@@ -2,6 +2,7 @@
   Serializer that serializes according to a media type instead of OpenAPI's
   `style` + `explode` constructs.
 */
+import { parseJSONWithNumberText } from '../../helpers/number-text.js';
 
 export default function serialize(value, mediaType) {
   if (mediaType.includes('application/json')) {
@@ -13,7 +14,7 @@ export default function serialize(value, mediaType) {
     if (Array.isArray(value)) {
       value = value.map((v) => {
         try {
-          return JSON.parse(v);
+          return parseJSONWithNumberText(v);
         } catch (e) {
           return v;
         }

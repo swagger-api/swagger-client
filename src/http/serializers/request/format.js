@@ -1,5 +1,6 @@
 import { isFile, isArrayOfFile, FileWithData } from './file.js';
 import { valueEncoder } from '../../../execute/oas3/style-serializer.js';
+import { isNumberText } from '../../../helpers/number-text.js';
 
 const STYLE_SEPARATORS = {
   form: ',',
@@ -80,7 +81,7 @@ export default function formatKeyValue(key, input, skipEncoding = false) {
     }
 
     // Array of primitives
-    if (Array.isArray(value) && value.every((v) => typeof v !== 'object')) {
+    if (Array.isArray(value) && value.every((v) => typeof v !== 'object' || isNumberText(v))) {
       return [[encodedKey, value.map(encodeFn).join(',')]];
     }
 

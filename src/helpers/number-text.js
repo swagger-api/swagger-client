@@ -58,3 +58,61 @@ export const parseJSON = (text, { numberReviver } = {}) => {
       : value
   );
 };
+
+/**
+ * Number literal that a double would round or rewrite. Serializes as its source text.
+ * Without `JSON.rawJSON` (older runtimes) numbers nested in JSON are rounded, as before.
+ */
+export class NumberText {
+  constructor(source) {
+    this.source = source;
+  }
+
+  toString() {
+    return this.source;
+  }
+
+  toJSON() {
+    return typeof JSON.rawJSON === 'function' ? JSON.rawJSON(this.source) : Number(this.source);
+  }
+}
+
+/** True for NumberText and for callers' own number objects with an exact JSON form. */
+export const isNumberText = (value) =>
+  value instanceof NumberText ||
+  (typeof value?.toJSON === 'function' &&
+    typeof JSON.isRawJSON === 'function' &&
+    JSON.isRawJSON(value.toJSON()));
+
+// digits and exponent of a JSON number literal, without leading and trailing zeros
+const canonicalNumber = (text) => {
+  const [, sign, int, fraction = '', exponent = '0'] = text.match(
+    /^(-?)(\d+)(?:\.(\d+))?(?:e([-+]?\d+))?$/i
+  );
+  const significant = (int + fraction).replace(/^0+/, '');
+  const digits = significant.replace(/0+$/, '');
+
+  if (digits === '') return '0';
+
+  return `${sign}${digits}e${Number(exponent) - fraction.length + significant.length - digits.length}`;
+};
+
+// true when `String(value)` is another decimal value than `source` (9999999999999.999999),
+// or adds an exponent that `source` doesn't have (0.0000001 -> 1e-7)
+const isLossy = (source, value) => {
+  if (!Number.isFinite(value)) return false;
+
+  const text = String(value);
+
+  return (
+    (/e/i.test(text) && !/e/i.test(source)) || canonicalNumber(source) !== canonicalNumber(text)
+  );
+};
+
+/** JSON.parse for Try it out input: numbers that would change become NumberText. */
+export const parseJSONWithNumberText = (text) =>
+  JSON.parse(text, (key, value, context) =>
+    typeof value === 'number' && context?.source && isLossy(context.source, value)
+      ? new NumberText(context.source)
+      : value
+  );
