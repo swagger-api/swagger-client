@@ -15,6 +15,7 @@ export default async function resolveGenericStrategy(options) {
     skipNormalization = false,
     useCircularStructures,
     strategies,
+    numberReviver,
   } = options;
 
   const retrievalURI = optionsUtil.retrievalURI(options);
@@ -25,7 +26,7 @@ export default async function resolveGenericStrategy(options) {
 
   async function doResolve(_spec) {
     if (retrievalURI) {
-      plugins.refs.docCache[retrievalURI] = _spec;
+      plugins.refs.docCacheFor(numberReviver)[retrievalURI] = _spec;
     }
 
     // Build a json-fetcher ( ie: give it a URL and get json out )
@@ -55,6 +56,7 @@ export default async function resolveGenericStrategy(options) {
       parameterMacro,
       modelPropertyMacro,
       useCircularStructures,
+      numberReviver, // read by the refs plugin (specmapInstance.numberReviver)
     });
 
     if (!skipNormalization) {

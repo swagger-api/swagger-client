@@ -1,7 +1,7 @@
-import jsYaml from 'js-yaml';
 import { ApiDOMStructuredError } from '@swagger-api/apidom-error';
 import { url } from '@swagger-api/apidom-reference/configuration/empty';
 
+import { loadYAML, isNumberReviver } from '../../../helpers/number-text.js';
 import lib from './index.js';
 import { isFreelyNamed, absolutifyPointer } from '../helpers.js';
 import { ACCEPT_HEADER_VALUE_FOR_DOCUMENTS } from '../../../constants.js';
@@ -11,6 +11,9 @@ const ABSOLUTE_URL_REGEXP = /^([a-z]+:\/\/|\/\/)/i;
 class JSONRefError extends ApiDOMStructuredError {}
 
 const docCache = {};
+// Documents parsed with a `numberReviver` hold different values (e.g. marker strings),
+// so they are cached apart from `docCache`, one cache per reviver.
+const docCachesByReviver = new Map();
 const specmapRefs = new WeakMap();
 
 const skipResolutionTestFns = [
@@ -189,7 +192,9 @@ const plugin = {
         });
       }
     } else {
-      promOrVal = extractFromDoc(basePath, pointer);
+      promOrVal = extractFromDoc(basePath, pointer, {
+        numberReviver: specmapInstance.numberReviver,
+      });
       // eslint-disable-next-line no-underscore-dangle
       if (promOrVal.__value != null) {
         promOrVal = promOrVal.__value; // eslint-disable-line no-underscore-dangle
@@ -240,6 +245,7 @@ const plugin = {
 
 const mod = Object.assign(plugin, {
   docCache,
+  docCacheFor,
   absoluteify,
   clearCache,
   JSONRefError,
@@ -273,6 +279,17 @@ function absoluteify(path, basePath) {
     return url.resolve(basePath, path);
   }
   return path;
+}
+
+/**
+ * The document cache for documents parsed with `numberReviver` (`docCache` without one).
+ * @api public
+ */
+function docCacheFor(numberReviver) {
+  if (!isNumberReviver(numberReviver)) return docCache;
+  if (!docCachesByReviver.has(numberReviver)) docCachesByReviver.set(numberReviver, {});
+
+  return docCachesByReviver.get(numberReviver);
 }
 
 /**
@@ -312,8 +329,8 @@ function split(ref) {
  * @return {Promise}        a promise of the pointer value.
  * @api public
  */
-function extractFromDoc(docPath, pointer) {
-  const doc = docCache[docPath];
+function extractFromDoc(docPath, pointer, { numberReviver } = {}) {
+  const doc = docCacheFor(numberReviver)[docPath];
   if (doc && !lib.isPromise(doc)) {
     // If doc is already available, return __value together with the promise.
     // __value is for special handling in cycle check:
@@ -329,7 +346,7 @@ function extractFromDoc(docPath, pointer) {
     }
   }
 
-  return getDoc(docPath).then((_doc) => extract(pointer, _doc));
+  return getDoc(docPath, { numberReviver }).then((_doc) => extract(pointer, _doc));
 }
 
 /**
@@ -338,11 +355,17 @@ function extractFromDoc(docPath, pointer) {
  * @api public
  */
 function clearCache(item) {
+  const caches = [docCache, ...docCachesByReviver.values()];
+
   if (typeof item !== 'undefined') {
-    delete docCache[item];
+    caches.forEach((cache) => {
+      delete cache[item];
+    });
   } else {
-    Object.keys(docCache).forEach((key) => {
-      delete docCache[key];
+    caches.forEach((cache) => {
+      Object.keys(cache).forEach((key) => {
+        delete cache[key];
+      });
     });
   }
 }
@@ -353,19 +376,24 @@ function clearCache(item) {
  * @return {Promise}        a promise of the document content.
  * @api public
  */
-function getDoc(docPath) {
-  const val = docCache[docPath];
+function getDoc(docPath, { numberReviver } = {}) {
+  const cache = docCacheFor(numberReviver);
+  const val = cache[docPath];
   if (val) {
     return lib.isPromise(val) ? val : Promise.resolve(val);
   }
 
   // NOTE: we need to use `mod.fetchJSON` in order to be able to overwrite it.
   // Any tips on how to make this cleaner, please ping!
-  docCache[docPath] = mod.fetchJSON(docPath).then((doc) => {
-    docCache[docPath] = doc;
+  // The reviver goes with the call, not with the (shared) fetcher
+  const fetched = isNumberReviver(numberReviver)
+    ? mod.fetchJSON(docPath, { numberReviver })
+    : mod.fetchJSON(docPath);
+  cache[docPath] = fetched.then((doc) => {
+    cache[docPath] = doc;
     return doc;
   });
-  return docCache[docPath];
+  return cache[docPath];
 }
 
 /**
@@ -374,10 +402,10 @@ function getDoc(docPath) {
  * @return {Promise}        a promise of the document content.
  * @api public
  */
-function fetchJSON(docPath) {
+function fetchJSON(docPath, { numberReviver } = {}) {
   return fetch(docPath, { headers: { Accept: ACCEPT_HEADER_VALUE_FOR_DOCUMENTS }, loadSpec: true })
     .then((res) => res.text())
-    .then((text) => jsYaml.load(text));
+    .then((text) => loadYAML(text, { json: false, numberReviver }));
 }
 
 /**

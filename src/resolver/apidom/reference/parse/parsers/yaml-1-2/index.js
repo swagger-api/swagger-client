@@ -2,13 +2,16 @@ import YAML, { JSON_SCHEMA } from 'js-yaml';
 import { from, ParseResultElement } from '@swagger-api/apidom-core';
 import { ParserError, Parser } from '@swagger-api/apidom-reference/configuration/empty';
 
+import { loadYAML } from '../../../../../../helpers/number-text.js';
+
 class YAMLParser extends Parser {
-  constructor(options = {}) {
+  constructor({ numberReviver, ...options } = {}) {
     super({
       name: 'yaml-1-2-swagger-client',
       mediaTypes: ['text/yaml', 'application/yaml'],
       ...options,
     });
+    this.numberReviver = numberReviver;
   }
 
   async canParse(file) {
@@ -40,7 +43,7 @@ class YAMLParser extends Parser {
     const source = file.toString();
 
     try {
-      const pojo = YAML.load(source, { schema: JSON_SCHEMA });
+      const pojo = loadYAML(source, { numberReviver: this.numberReviver });
 
       if (this.allowEmpty && typeof pojo === 'undefined') {
         return parseResultElement;
