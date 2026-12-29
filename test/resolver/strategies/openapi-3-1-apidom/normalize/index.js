@@ -80,6 +80,68 @@ describe('helpers', () => {
         });
       });
 
+      describe('given Schema Objects containing normalizable-looking content', () => {
+        test('should normalize the document but leave Schema Objects untouched', () => {
+          const schema = {
+            type: 'object',
+            properties: {
+              operationId: { type: 'string', example: 'Put Thing' },
+              security: { type: 'array', items: { type: 'string' } },
+              parameters: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: { name: { type: 'string' } },
+                },
+              },
+            },
+            example: {
+              paths: {
+                '/nested': {
+                  get: {
+                    operationId: 'Get Nested',
+                    parameters: [
+                      {
+                        name: 'a',
+                        in: 'query',
+                        example: 1,
+                        schema: { type: 'integer', example: 0 },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          };
+          const spec = {
+            openapi: '3.1.0',
+            info: { title: 'test', version: '1.0.0' },
+            paths: {
+              '/things/{id}': {
+                parameters: [
+                  { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+                ],
+                get: {
+                  operationId: 'get-thing',
+                  responses: { 200: { description: 'OK' } },
+                },
+              },
+            },
+            components: { schemas: { Tricky: schema } },
+          };
+          const openApiElement = OpenApi3_1Element.refract(spec);
+          const normalized = toValue(normalize(openApiElement));
+
+          // normalization still happens outside of Schema Objects
+          expect(normalized.paths['/things/{id}'].get.operationId).toBe('get_thing');
+          expect(normalized.paths['/things/{id}'].get.parameters).toEqual([
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          ]);
+          // Schema Object contents are not modified
+          expect(normalized.components.schemas.Tricky).toEqual(schema);
+        });
+      });
+
       describe('given element non compatible with ObjectElement', () => {
         test('should skip normalization', () => {
           const element = new StringElement('test');
