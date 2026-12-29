@@ -79,6 +79,12 @@ export default function formatKeyValue(key, input, skipEncoding = false) {
       return [[encodedKey, encodeFn(value)]];
     }
 
+    // Array in application/x-www-form-urlencoded; defaults to `style: form` and `explode: true`.
+    // Encoding is skipped only for multipart/form-data, which is handled below.
+    if (Array.isArray(value) && !skipEncoding) {
+      return formatKeyValueBySerializationOption(key, value, skipEncoding, {});
+    }
+
     // Array of primitives
     if (Array.isArray(value) && value.every((v) => typeof v !== 'object')) {
       return [[encodedKey, value.map(encodeFn).join(',')]];
