@@ -1,7 +1,7 @@
 import jsYaml from 'js-yaml';
 
 export const shouldDownloadAsText = (contentType = '') =>
-  /(json|xml|yaml|text)\b/.test(contentType);
+  /(json|xml|yaml|text)\b(?!-zip\b)/.test(contentType);
 
 function parseBody(body, contentType) {
   if (contentType) {
