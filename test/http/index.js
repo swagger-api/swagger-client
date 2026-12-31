@@ -453,6 +453,18 @@ describe('http', () => {
         });
     });
 
+    test('should not alter the bytes of a zip archive of json documents', async () => {
+      const headers = { 'Content-Type': 'application/vnd.sdmx.data+json-zip;version=1.0.0' };
+      // zip local file header signature, followed by bytes that are not valid UTF-8
+      const bytes = [0x50, 0x4b, 0x03, 0x04, 0x00, 0x80, 0xff, 0xfe];
+      const response = new Response(new Uint8Array(bytes), { headers });
+
+      const { data } = await serializeResponse(response, 'https://swagger.io');
+
+      expect(Object.prototype.toString.call(data)).toBe('[object Blob]');
+      expect([...new Uint8Array(await data.arrayBuffer())]).toEqual(bytes);
+    });
+
     test('should set .text and .data to body string for text response', () => {
       const headers = { 'Content-Type': 'application/json' };
       const body = '{}';
@@ -505,6 +517,33 @@ describe('http', () => {
 
     test('should return false for other common types', () => {
       const types = ['application/octet-stream', 'application/x-binary'];
+
+      types.forEach((v) => {
+        expect(`${v} ${shouldDownloadAsText(v)}`).toEqual(`${v} false`);
+      });
+    });
+
+    test('should return true for structured suffixes and parameters', () => {
+      const types = [
+        'application/problem+json',
+        'application/atom+xml',
+        'application/json; charset=utf-8',
+        'application/json-seq',
+        'application/xml-dtd',
+      ];
+
+      types.forEach((v) => {
+        expect(`${v} ${shouldDownloadAsText(v)}`).toEqual(`${v} true`);
+      });
+    });
+
+    test('should return false for zip archives of json or xml documents', () => {
+      const types = [
+        'application/zip',
+        'application/vnd.sdmx.data+json-zip;version=1.0.0',
+        'application/vnd.sdmx.genericdata+xml-zip;version=2.1',
+        'application/vnd.software602.filler.form-xml-zip',
+      ];
 
       types.forEach((v) => {
         expect(`${v} ${shouldDownloadAsText(v)}`).toEqual(`${v} false`);
